@@ -1,0 +1,30 @@
+services:
+  avatar:
+    image: "@IMAGE@"
+    platform: linux/@ARCH@
+    pull_policy: never
+    network_mode: none
+    user: "10001:10001"
+    init: true
+    working_dir: /tmp
+    command: ["node", "/app/entry.cjs"]
+    stdin_open: true
+    read_only: true
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 192
+    cpus: 2.0
+    mem_limit: 2g
+    memswap_limit: 2g
+    logging:
+      driver: none
+    environment:
+      HOME: /tmp
+      XDG_CACHE_HOME: /tmp/cache
+      SOCIAL_EMULATED: "${SOCIAL_EMULATED:-0}"
+      SIDE: "${SOCIAL_SIDE:?missing side}"
+    tmpfs:
+      - /bus:rw,nosuid,nodev,noexec,size=1m,uid=10001,gid=10001,mode=0700
+      - /sandbox:rw,nosuid,nodev,noexec,size=256m,uid=10001,gid=10001,mode=0700
+      - /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777

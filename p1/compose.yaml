@@ -1,0 +1,49 @@
+x-common: &common
+  platform: linux/arm64
+  pull_policy: never
+  network_mode: none
+  read_only: true
+  user: "10001:10001"
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: {driver: "none"}
+  tmpfs:
+    - /sandbox:rw,nosuid,nodev,noexec,size=256m,uid=10001,gid=10001,mode=0700
+    - /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777
+x-avatar: &avatar
+  <<: *common
+  image: ${COMPOSE_PROJECT_NAME}-avatar:local
+  cpus: 2
+  mem_limit: 2g
+  memswap_limit: 2g
+  pids_limit: 192
+x-gateway: &gateway
+  <<: *common
+  image: ${COMPOSE_PROJECT_NAME}-gateway:local
+  cpus: 0.5
+  mem_limit: 256m
+  memswap_limit: 256m
+  pids_limit: 64
+services:
+  a:
+    <<: *avatar
+    environment: {SIDE: a, MODEL_MODE: mock, MODEL_AUTH_FILE: /run/secrets/model_a}
+    volumes: [bus_a:/bus]
+  b:
+    <<: *avatar
+    environment: {SIDE: b, MODEL_MODE: mock, MODEL_AUTH_FILE: /run/secrets/model_b}
+    volumes: [bus_b:/bus]
+  ga:
+    <<: *gateway
+    environment: {SIDE: a}
+    volumes: [bus_a:/bus:ro, state_a:/state]
+  gb:
+    <<: *gateway
+    environment: {SIDE: b}
+    volumes: [bus_b:/bus:ro, state_b:/state]
+volumes:
+  bus_a: {}
+  bus_b: {}
+  state_a: {}
+  state_b: {}

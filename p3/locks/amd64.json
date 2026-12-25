@@ -1,0 +1,42 @@
+{
+  "base": "sha256:89752e4ca018819124905ecbc6990f385c0e2aab3b7cf7ccb104d7ad3fc5ab5b",
+  "builder": "github.com/docker/buildx v0.36.1-desktop.1 83d819cf8237b52ef45a2a9857eeb83a7b10977f",
+  "config": "sha256:cba0cc22c6708b6b4771b59c0d4e732846acada3a02fc5534d6a9ad5563abd25",
+  "engine": "29.7.2",
+  "image": "sha256:0bebe3baf8228ccfc3055dcac4f8121fa561eab472ea312bb708eeb065d4a20d",
+  "layers": [
+    "sha256:ec942b7e34ffedd8bc90eaa194d0b91defc1448e9ba4e797e025c7fcb0bbc7c2",
+    "sha256:f6d6dee22bafdbd0a83161725c77d9b6b9f36279463a60798ef0d2f0702c55b1",
+    "sha256:97153a734847e24236c0be306e2702eb79066b3929f84d10dfb17effc5b8f593",
+    "sha256:b9863aaffe07cc2d2b6b7177024d37547aa53fc435bf3e83ea6a0abad7de2cae",
+    "sha256:0d6a95888461ea0a0d679798f4d016c7c6530ab247ab11838dbf01c8f6d221a7",
+    "sha256:dda582f3d1ca1da3cb2b031353ecda2735fdf6e121ec6c31947202920877fdd1"
+  ],
+  "orca": {
+    "sha256": "e7c4d8db8571d7b16382e9c9bb4c79ef839fc83189cf99311d5bd7aa49a071ee",
+    "url": "https://github.com/stablyai/orca/releases/download/v1.4.322/orca-server-linux-x64.tar.gz"
+  },
+  "pi": {
+    "sha256": "347e2f9f2a33eca08b60587e227ea9262772bf1f344708a9b7fc31f7d2bcb6ba",
+    "url": "https://github.com/earendil-works/pi/releases/download/v1.11.0/pi-linux-x64.tar.gz"
+  },
+  "platform": "linux/amd64",
+  "protocol": 1,
+  "size": 160762385,
+  "sources": {
+    "Dockerfile": "fc565ad29ce531d185130b4ec5dcfd7e1a5c66e477d97a1f93df90df1b8ac53d",
+    "avatar.cjs": "b24a89c536abfa30ea0dacb6fce1b4fd808ee8951496c285cd281af8745b4e09",
+    "entry.cjs": "25011564114e2b5ebe5677d64626b033d5acaec20b0232d641b03ee30bdce4a1",
+    "model.cjs": "490381f54e49233d4691d0c22a11c3726e94c9d0c7bebe47ec928652ee83f0b4",
+    "stream.cjs": "6301f9caa6f4280445164e69375417f51d95907bd61d1475427eeb6a503303ba",
+    "wire.cjs": "0b49d21efaeca489f490dc54e4bdea1136bbe0cd7574624290e13f8ec461820f"
+  },
+  "state": 1,
+  "tag": "orca-social-local:amd64-1c44bc10654b4dde",
+  "version": "3.0.0",
+  "versions": {
+    "base": "bookworm-slim",
+    "orca": "1.4.322",
+    "pi": "1.11.0"
+  }
+}

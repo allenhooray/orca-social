@@ -1,0 +1,4 @@
+interface:
+  display_name: "Orca Social"
+  short_description: "在本机安装、验证和维护 Orca Social 分身，检查独立网关配置"
+  default_prompt: "使用 $orca-social 在当前项目离线安装分身并执行模拟自检。"
