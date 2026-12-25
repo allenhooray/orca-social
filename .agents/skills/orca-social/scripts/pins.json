@@ -1,18 +1,24 @@
 {
-  "6e0bcd450de3435194edfcbcdbe3328f74e7efee75fba112b3f5e143fe6ad293": [
-    "arm64",
-    "3.1.0"
-  ],
-  "95a552568fb31866083b22fd28f0b191a1a28f72752190ee38de3f68fdcca97e": [
-    "amd64",
-    "3.1.0"
-  ],
-  "a36c7523d03851e8b246d63229e7a56e59195a29c216d1f57da40294914ad983": [
-    "amd64",
-    "3.0.0"
-  ],
-  "b232695b774448d14ab150613c427e607974ce5387136a1cd1e832abfbc8ca86": [
-    "arm64",
-    "3.0.0"
-  ]
+  "arm64": {
+    "debian": "898b9f95fe67a02cfcc6bf94ad4876c4294e434edc9052e858cb430c2af40ec5",
+    "orca": {
+      "url": "https://github.com/stablyai/orca/releases/download/v1.4.322/orca-server-linux-arm64.tar.gz",
+      "sha256": "250682f2d22efd2d0e454f15f1cc9c43d8a182692d719c8c08a41aed422b91e4"
+    },
+    "pi": {
+      "url": "https://github.com/earendil-works/pi/releases/download/v1.11.0/pi-linux-arm64.tar.gz",
+      "sha256": "d13dfb0ea87bbac2b740b7a290e44aeded314aef8376a709cb01254528186ca9"
+    }
+  },
+  "amd64": {
+    "debian": "89752e4ca018819124905ecbc6990f385c0e2aab3b7cf7ccb104d7ad3fc5ab5b",
+    "orca": {
+      "url": "https://github.com/stablyai/orca/releases/download/v1.4.322/orca-server-linux-x64.tar.gz",
+      "sha256": "e7c4d8db8571d7b16382e9c9bb4c79ef839fc83189cf99311d5bd7aa49a071ee"
+    },
+    "pi": {
+      "url": "https://github.com/earendil-works/pi/releases/download/v1.11.0/pi-linux-x64.tar.gz",
+      "sha256": "347e2f9f2a33eca08b60587e227ea9262772bf1f344708a9b7fc31f7d2bcb6ba"
+    }
+  }
 }

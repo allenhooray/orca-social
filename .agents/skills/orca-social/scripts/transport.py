@@ -84,15 +84,7 @@ def _https(host, address, path, expected, *, method='GET', auth=None, data=None,
         check(method == 'GET' and auth is None and data is None and expected == 200 and
               any((host,address,path) == (name,ip,query(prefix,target))
                   for name,ip,prefix in RESOLVERS for target in HOST.values()), 'doh-route')
-    elif auth is None:
-        check(method=='GET' and host==HOST['discord'] and path=='/api/v10/gateway'
-              and expected==200 and data is None,'probe-route')
-    else:
-        check(re.fullmatch('[0-9]{17,20}',channel),'channel')
-        base='/api/v10/channels/'+channel
-        check(host==HOST['discord'] and expected==200 and (
-            (method=='GET' and path in ('/api/v10/users/@me',base) and data is None)
-            or (method=='POST' and path==base+'/messages' and type(data) is dict)), 'private-route')
+    else:raise Denied('route')
     remote_v4(address)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -108,7 +100,7 @@ def _https(host, address, path, expected, *, method='GET', auth=None, data=None,
             checked_peer(raw, address)
             conn.sock = ctx.wrap_socket(raw, server_hostname=host)
             checked_peer(conn.sock, address)
-            headers = {'User-Agent':'OrcaSocial/3.1', 'Connection':'close',
+            headers = {'User-Agent':'OrcaSocial/5.0', 'Connection':'close',
                        'Accept':'application/dns-json' if doh else 'application/json'}
             if auth is not None:
                 headers['Authorization'] = auth
@@ -167,3 +159,12 @@ def pin(host, resolver=socket.getaddrinfo, *, mode='system'):
     check(time.monotonic() < min(expires_a, expires_b), 'dns-expired')
     # Never choose a different address after a failed connect.
     return str(min(a))
+
+def address(host,mode):
+    # Only the trusted launcher calls this with the locally confirmed HTTPS origin.
+    if host not in HOST.values():
+        check('model' not in HOST,'模型目标已锁定')
+        HOST['model']=host
+    ip=pin(host,mode=mode)
+    remote_v4(ip)
+    return ip

@@ -1,4 +1,4 @@
 interface:
   display_name: "Orca Social"
-  short_description: "在本机安装、验证和维护 Orca Social 分身，检查独立网关配置"
-  default_prompt: "使用 $orca-social 在当前项目离线安装分身并执行模拟自检。"
+  short_description: "从锁定的官方来源构建隔离分身，演示双向模拟交流并维护本机实例"
+  default_prompt: "使用 $orca-social 在当前项目安装分身，允许下载官方依赖并本地构建，然后演示四轮离线模拟交流。"

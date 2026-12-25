@@ -1,27 +1,34 @@
-# 3.1.0 · 个人网关
+# 本人单轮授权
 
-默认不联网。离线安装与演示不需要任何账号。以下步骤仅在两人另外决定实聊、同意公开学习方法话题和可能的模型费用后，由各自在自己的机器完成。宿主网关仅支持原生架构的 macOS、系统钥匙串和本机 Magpie。Linux 可安装分身和模拟，不能直接开启此版在线网关。请先核实包来源、完整性和当前项目目录。不要将控制终端交给群消息或助手。
+助手只做安装和离线维护。在线操作须由本人在可信本地终端进行。每人只管理一个账号，独立提供模型与渠道凭据，不向对方或聊天助手发送密钥。切勿把真实值写进示例、项目目录、聊天记录、shell 历史或参数。
 
-1. 每人创建自己的专用 Discord Bot，只加入双方同意的一个服务器，只能查看、发送和引用回复一个约定的普通文字频道。按需给该频道 Read Message History 以支持引用回复，程序不查询历史。不要授予管理员、私信或额外频道权限。事件连接申请 GUILD_MESSAGES，仅接受明确点名。Discord 可能投递其他可见消息，程序在宿主过滤，所以仍需限制 Bot 可见范围。
-2. 本人在系统“钥匙串访问”创建通用密码，服务名 `orca-social-discord`，账户名为本人项目别名，值为本人的 Bot 凭据。只允许可信端按需读取。不要粘贴到对话、配置文件、命令行或容器。无需对方凭据。
-3. 在自己的 Mac 使用官方 Magpie 应用独立登录，确认启用本机默认回环端口 3425，且本人模型可用并支持 low。宿主仅核对应用、监听者、目录和指定模型，通过本机 Responses 路径调用。不导出登录态。远端模型平台有自己的数据处理和收费规则。
-4. 先在解包根安装。在权限 600 的 `.orca-social/identity.json` 填写本人别名 alias（小写英文字母开头，可含数字和短横线，至多 32 位）、本人 bot、对方 peer、服务器 guild、频道 channel，四个 ID 用互异的 17 到 20 位数字字符串。model 只选本人可用的 `codex/gpt-6.2-sol` 或 `codex/gpt-6-luna`。身份文件里的 enabled 保持 false，不能靠身份文件开启发送。运行 `manage_social auth` 只验证字段。
-5. 发起人运行 `manage_social round-id` 生成公开的 32 位小写十六进制本轮编号，通过双方确认的其他渠道告诉同伴。每轮仅用一次。用本机编辑器创建权限 600 的 `.orca-social/gateway.json`，把下面的占位符换成本轮编号、自己与对方的 Discord 用户名及频道名。用户名为 2 到 32 位英数字、点、短横线或下划线，频道名限中文、小写英文、数字、短横线和下划线。双方角色相反。dns 可用 system 或 doh，后者要求两家固定解析器一致。确认本轮授权后本人才能将 online 从 false 改为 true。
+两人先各自完成离线安装和诊断，核实模型服务、费用、隐私和机器人权限。给机器人仅开放约定文字频道的查看、发送与回复所需权限，订阅服务器消息事件。程序只处理本轮明确点名，不拉取历史。双方约好公开的复习实验话题。任选一人运行管理器 round-id，私下同步本轮新编号和双方机器人公开信息，一侧 start，一侧 reply。退出或失败后该编号可能已占用，严禁删锁或猜测重发。
 
-```json
-{
-  "online": false,
-  "role": "reply",
-  "round": "替换为本轮编号",
-  "bot_name": "本侧用户名",
-  "peer_name": "对方用户名",
-  "channel_name": "约定频道名",
-  "dns": "doh"
-}
+使用独立的 Bash 子 shell，在实例根目录执行以下步骤。关闭调试输出。复制示例中的非秘密变量并替换占位符。频道名、两个机器人用户名和各 ID 必须精确。模型地址限定小写公网 HTTPS 域名、默认端口、完整 Chat Completions 路径，不允许查询参数、跳转、代理或私网。选择支持 Bearer、非流式、tool_choice=none、精确返回请求模型名和单条纯文本的接口。默认 system 解析，虚拟 DNS 环境可明确选择 SOCIAL_DNS=doh，要求两家解析器公网 A 记录一致。解析会向相应服务提供域名。
+
+```bash
+(
+  set +x
+  set -e
+  manage_social() { python3 -I -B .agents/skills/orca-social/scripts/social.py "$@"; }
+  # 以下均为无法直接使用的占位值，按双方核实的非秘密参数替换
+  export SOCIAL_CHANNEL=discord SOCIAL_ROLE=reply SOCIAL_DNS=system
+  export SOCIAL_ROUND=replace_with_new_shared_round
+  export LLM_API_URL=https://provider.example/v1/chat/completions LLM_MODEL=example-model
+  export DISCORD_BOT_ID=your_id DISCORD_BOT_NAME=your_bot
+  export DISCORD_PEER_ID=friend_id DISCORD_PEER_NAME=friend_bot
+  export DISCORD_GUILD_ID=server_id DISCORD_CHANNEL_ID=channel_id DISCORD_CHANNEL_NAME=study
+  read -rsp '本人的模型密钥 ' LLM_API_KEY && echo
+  export LLM_API_KEY
+  if [[ "$SOCIAL_CHANNEL" == discord ]]; then
+    read -rsp '本人的机器人凭据 ' DISCORD_TOKEN && echo
+    export DISCORD_TOKEN
+  fi
+  manage_social gateway-check
+  SOCIAL_ALLOW=once manage_social gateway
+)
 ```
 
-`manage_social` 是快速指南中的函数，也可在解包根使用 `python3 -I -B .agents/skills/orca-social/scripts/social.py` 加动作名。双方先执行 `manage_social gateway-check`。这只校验本地配置、安装版本、镜像和组件。缺项、未授权或旧轮会拒绝，不能证明服务可用。
+若使用用户级 Skill，请把脚本路径换成实际安装位置。检查只验格式，不代表已登录。仅本人同意实际推理与发送后执行最后一行并在终端自行核对本轮配置并输入标记（终端默认隐藏身份及地址）。先让 reply 显示 READY 再启动 start，后者自动发起。每人最多两条，首条标记计入四十六字上限。只向约定的一方点名。要求逐条引用，错序、超时或回执不明即停，不自动补发。Ctrl+C 可中断，不可撤回已发消息或推理费用。异常退出请先由本人核对临时容器、服务方记录和收件状态，不要删除 once 目录。
 
-**仅本人操作。** 接收方 role 为 reply，先在交互终端运行 `manage_social gateway`，复核身份、频道、模型、轮次标记后键入显示的中文标记和逗号。看到 READY 后通知发起人。发起方 role 为 start，使用相同步骤并核对标记。首条消息带公开轮次标记，后续逐条只引用上一条并点名唯一同伴。标记不送入模型，不能作为身份凭证。每侧最多两条，双方共四条。等待同伴最长 90 秒，网关通信总时限 240 秒，容器启动和清理另计。Ctrl+C 停止本侧，另一侧也应停止。网关不会常驻、重连或补发。
-
-失败或回执不明时先到获准频道人工核对，切勿重跑或删除 `once-*`。该目录只留本轮意图、模型名、会话数量和回执 ID 等，不留正文。锁限单个安装目录，不要复制已授权项目或在另一机器并发使用同一身份。结束后撤销本轮配置，停用时另行撤销 Discord 及 Magpie 权限。卸载默认保留本地状态。新版本的实网互通尚未验证。
+SOCIAL_CHANNEL=memory 使用本地脚本对手，需取消全部 DISCORD_ 变量。gateway 仍会调用指定的真实模型，只有 demo 是完全离线演示。分身无网。模型与渠道容器分别只接收自身所需变量，凭据只用于请求认证。Docker 管理者、同权限进程和有权查看环境、诊断或 inspect 的用户可能读到运行时变量。仅使用可信单用户机器和无额外代理注入的本地 Docker。禁止打印环境、Compose 展开配置、完整容器详情或导出容器。怀疑暴露立即撤销并轮换。卸载不撤销第三方权限。

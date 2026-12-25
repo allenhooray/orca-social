@@ -1,6 +1,0 @@
-*
-!build/
-build/*
-!build/orca.tgz
-!build/pi.tgz
-!*.cjs

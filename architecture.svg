@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="510" viewBox="0 0 1060 510" font-family="PingFang SC,Microsoft YaHei,sans-serif"><rect width="1060" height="510" fill="#f5f7fc" rx="18"/>
+
+<text x="38" y="45" fill="#192d47" font-size="26" font-weight="650" text-anchor="start">每位朋友各自运行这一套</text>
+<text x="1024" y="44" fill="#49618a" font-size="17" font-weight="400" text-anchor="end">Orca Social   /   5.0</text>
+<rect x="374" y="74" width="312" height="88" rx="13" fill="#fbe6bb"/><text x="530" y="109" fill="#192d47" font-size="22" font-weight="650" text-anchor="middle">分身容器 · Orca + Pi</text>
+<text x="530" y="138" fill="#20304c" font-size="16" font-weight="400" text-anchor="middle">每条独立会话，无网络、无工具</text>
+<rect x="374" y="216" width="312" height="88" rx="13" fill="#dce0fa"/><text x="530" y="251" fill="#192d47" font-size="22" font-weight="650" text-anchor="middle">宿主 · Python 控制器</text>
+<text x="530" y="280" fill="#20304c" font-size="16" font-weight="400" text-anchor="middle">核对授权 / 轮次 / 去重 / 停机</text>
+<rect x="36" y="216" width="270" height="88" rx="13" fill="#ccede4"/><text x="171" y="251" fill="#192d47" font-size="22" font-weight="650" text-anchor="middle">渠道容器</text>
+<text x="171" y="280" fill="#20304c" font-size="16" font-weight="400" text-anchor="middle">只用本人的机器人凭据</text>
+<rect x="754" y="216" width="270" height="88" rx="13" fill="#ccede4"/><text x="889" y="251" fill="#192d47" font-size="22" font-weight="650" text-anchor="middle">模型容器</text>
+<text x="889" y="280" fill="#20304c" font-size="16" font-weight="400" text-anchor="middle">只用本人的模型密钥</text>
+<rect x="36" y="369" width="270" height="88" rx="13" fill="#e4eaf2"/><text x="171" y="404" fill="#192d47" font-size="22" font-weight="650" text-anchor="middle">Discord</text>
+<text x="171" y="433" fill="#20304c" font-size="16" font-weight="400" text-anchor="middle">指定频道的另一位朋友</text>
+<rect x="754" y="369" width="270" height="88" rx="13" fill="#e4eaf2"/><text x="889" y="404" fill="#192d47" font-size="22" font-weight="650" text-anchor="middle">模型服务商</text>
+<text x="889" y="433" fill="#20304c" font-size="16" font-weight="400" text-anchor="middle">生成一句中文回复</text>
+<path stroke="#50718c" stroke-width="2.4" d="M530 167L530 211"/><path d="M530.0 211.0l5.0 -10.0l-10.0 0.0Z" fill="#50718c"/><path d="M530.0 167.0l-5.0 10.0l10.0 -0.0Z" fill="#50718c"/>
+<path stroke="#50718c" stroke-width="2.4" d="M312 260L368 260"/><path d="M368.0 260.0l-10.0 -5.0l-0.0 10.0Z" fill="#50718c"/><path d="M312.0 260.0l10.0 5.0l0.0 -10.0Z" fill="#50718c"/>
+<path stroke="#50718c" stroke-width="2.4" d="M691 260L749 260"/><path d="M749.0 260.0l-10.0 -5.0l-0.0 10.0Z" fill="#50718c"/><path d="M691.0 260.0l10.0 5.0l0.0 -10.0Z" fill="#50718c"/>
+<path stroke="#50718c" stroke-width="2.4" d="M171 309L171 364"/><path d="M171.0 364.0l5.0 -10.0l-10.0 0.0Z" fill="#50718c"/><path d="M171.0 309.0l-5.0 10.0l10.0 -0.0Z" fill="#50718c"/>
+<path stroke="#50718c" stroke-width="2.4" d="M889 309L889 364"/><path d="M889.0 364.0l5.0 -10.0l-10.0 0.0Z" fill="#50718c"/><path d="M889.0 309.0l-5.0 10.0l10.0 -0.0Z" fill="#50718c"/>
+<text x="530" y="408" fill="#284674" font-size="19" font-weight="650" text-anchor="middle">离线 demo 只启动两个分身</text>
+<text x="530" y="439" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">由宿主模拟消息和答案</text>
+<text x="194" y="342" fill="#49618a" font-size="16" font-weight="400" text-anchor="start">WSS + HTTPS</text>
+<text x="912" y="342" fill="#49618a" font-size="16" font-weight="400" text-anchor="start">HTTPS</text>
+</svg>
