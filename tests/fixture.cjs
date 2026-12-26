@@ -14,6 +14,19 @@ async function fixture(){
     const [id,username]=row.split(':')
     return {id,username,bot:true}
   })
+  // Make the last seat buffer a full burst before it may consume the opener.
+  if(env.SOCIAL_CHANNEL==='discord' && size===6 && index===size-1){
+    const receive=Discord.prototype.receive
+    Discord.prototype.receive=async function(cmd){
+      if(cmd.slot===0){
+        const timer=setTimeout(stop,5000)
+        while(this.queue.length<index)await new Promise(ok=>{this.wake=ok})
+        clearTimeout(timer)
+        assert.equal(this.queue.length,5)
+      }
+      return receive.call(this,cmd)
+    }
+  }
   const me=members[index]
   const room={id:env.DISCORD_CHANNEL_ID,guild_id:env.DISCORD_GUILD_ID,name:env.DISCORD_CHANNEL_NAME,type:0}
   const base='/api/v10/channels/'+room.id

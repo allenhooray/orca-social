@@ -18,14 +18,12 @@ function plain(text,limit=46){
   return text
 }
 
+const MAX_MEMBERS=32
 const size=Number(env.SOCIAL_SIZE),index=Number(env.SOCIAL_SEAT)-1
-check(Number.isSafeInteger(2*size) && Number.isInteger(size) && size>=2 &&
+check(Number.isInteger(size) && size>=2 && size<=MAX_MEMBERS &&
       Number.isInteger(index) && index>=0 && index<size &&
       String(size)===env.SOCIAL_SIZE && String(index+1)===env.SOCIAL_SEAT)
 const total=2*size
-// Split long deadlines to avoid overflowing Node's timer delay.
-function deadline(ms){
-  const step=Math.min(ms,2**30)
-  setTimeout(()=>ms>step?deadline(ms-step):stop(),step).unref()
-}
-deadline(120000+60000*size)
+// Mirror the host budget, including coordination before the first message.
+const openingSeconds=Math.min(300,90+15*size)
+setTimeout(stop,(120+60*size+openingSeconds)*1000).unref()

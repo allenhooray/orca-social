@@ -19,19 +19,24 @@ def plain(text):
     return text
 
 
+MAX_MEMBERS=32
 LAPS=2
 WINDOW=3
 
 
 def position(size,index):
-    # Wire indices are zero-based. Leave room for exact slot arithmetic in JS.
-    check(type(size) is int and 2<=size<2**52 and type(index) is int and 0<=index<size,'成员配置无效')
+    check(type(size) is int and 2<=size<=MAX_MEMBERS and type(index) is int and 0<=index<size,f'人数须为 2–{MAX_MEMBERS}，席位须在名单内')
     return dict(size=size,index=index)
 
 
 def speaker(size,slot):
     check(type(slot) is int and 0<=slot<LAPS*size,'轮次无效')
     return slot%size
+
+
+def receive_timeout(size,slot):
+    speaker(size,slot)
+    return min(300,90+15*size) if slot==0 else 90
 
 
 def prompt(size,slot):

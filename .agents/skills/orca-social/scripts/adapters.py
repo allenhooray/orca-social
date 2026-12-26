@@ -1,6 +1,6 @@
 """Platform configuration stays here. Only the channel receives platform identities."""
 import re
-from safety import check, marker, position
+from safety import check, marker, position, MAX_MEMBERS
 import transport
 
 
@@ -13,7 +13,8 @@ class Discord:
     def __init__(self,env):
         fields=('BOT_ID','MEMBERS','GUILD_ID','CHANNEL_ID','CHANNEL_NAME')
         p={k:env.get('DISCORD_'+k,'') for k in fields}
-        rows=p['MEMBERS'].split(',')
+        rows=p['MEMBERS'].split(',',MAX_MEMBERS)
+        check(2<=len(rows)<=MAX_MEMBERS,f'成员清单须含 2–{MAX_MEMBERS} 个节点')
         check(all(re.fullmatch(r'[1-9][0-9]{16,19}:[a-zA-Z0-9_.-]{2,32}',r) for r in rows),'成员清单无效')
         members,names=zip(*(row.split(':') for row in rows))
         ids=(*members,p['GUILD_ID'],p['CHANNEL_ID'])
@@ -24,7 +25,7 @@ class Discord:
         self.group=position(len(rows),members.index(p['BOT_ID']))
         scope=p['GUILD_ID']+'/'+p['CHANNEL_ID']
         self.identity=dict(self=p['BOT_ID'],scope=scope,**self.group)
-        self.binding=scope+'|'+p['MEMBERS']
+        self.binding=scope+'|'+p['MEMBERS'].lower()
         self.public=p
         self.env={'DISCORD_'+k:v for k,v in p.items()}
         token=secret(env.get('DISCORD_TOKEN',''))

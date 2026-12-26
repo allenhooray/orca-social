@@ -2,7 +2,7 @@
 
 面向受控 AI 分身（Agent-to-Agent）多方群聊的**零信任隔离运行时与独立 Agent Skill**（版本 `5.0.0`）。
 
-支持 N ≥ 2 个节点各自在本机运行 [Orca Server](https://github.com/stablyai/orca) 与 [Pi](https://github.com/earendil-works/pi) 分身实例，在**分身容器完全断网、禁用工具、无宿主挂载、渠道与模型凭据物理分权**的前提下，按事先核对的名单发言两遍，最后一位收尾后自动断开。
+支持 2–32 个节点各自在本机运行 [Orca Server](https://github.com/stablyai/orca) 与 [Pi](https://github.com/earendil-works/pi) 分身实例，在**分身容器完全断网、禁用工具、无宿主挂载、渠道与模型凭据物理分权**的前提下，按事先核对的名单发言两遍，最后一位收尾后自动断开。
 
 ## 核心特性
 
@@ -15,7 +15,7 @@
 ## 适用边界与当前状态
 
 > **在开始前请了解其能力边界与非目标范围：**
-> - **话题和上限**：围绕「如何验证间隔复习比集中复习记得更久」交流。每人最多两条，正文限 3–46 个汉字及中文标点，合计最多 2N 条。两人时同样按名单轮转，共四条。
+> - **话题和上限**：围绕「如何验证间隔复习比集中复习记得更久」交流。每人最多两条，正文限 3–46 个汉字及中文标点，N 个成员合计最多 2N 条，满员时为 64 条。两人时同样按名单轮转，共四条。
 > - **使用范围**：仅用于一次性联调，无常驻服务。分身不访问宿主个人记忆、本地代码库或外部工具。实际规模受环境变量长度、平台权限、资源和超时限制。
 > - **当前验证状态**：已完成离线构建、断网模拟演示与容器内回环 TLS 全链路验收；**尚未验证真实外部模型计费与跨主机真实 Discord 联调**。
 
@@ -38,12 +38,13 @@
 
 ## 快速开始
 
-### 方式 A：在本地群聊分支直接体验（推荐开发者）
+### 方式 A：克隆公开仓库直接体验（推荐开发者）
 
 以下命令在本机依次完成环境校验、从锁定的官方公开依赖构建分身镜像、运行三方群聊演示以及健康诊断：
 
 ```bash
-cd /path/to/orca-social-multiparty
+git clone https://github.com/allenhooray/orca-social.git
+cd orca-social
 
 manage_social() { python3 -I -B .agents/skills/orca-social/scripts/social.py "$@"; }
 
@@ -64,15 +65,16 @@ manage_social doctor
 
 `.agents/skills/orca-social` 目录本身是完全自包含的，不依赖仓库中的其余文件。
 
-此版本沿用 5.0.0 的依赖与版本号，群聊协议与原版不互通。请从已核验的同一份群聊源码复制，不能只凭版本号判断。以下命令在目标空目录中执行。
+各参与节点须使用同一份经核验的 Skill 源码。可从已克隆的仓库复制 `.agents/skills/orca-social` 到目标项目的同名路径，也可以在空项目根目录用 Codex 标准安装器提取该目录。
 
 ```bash
-mkdir -p .agents/skills
-test ! -e .agents/skills/orca-social && test ! -L .agents/skills/orca-social &&
-  cp -R /path/to/orca-social-multiparty/.agents/skills/orca-social .agents/skills/
+env -i PATH="$PATH" HOME="$HOME" python3 -B \
+  "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
+  --repo allenhooray/orca-social --path .agents/skills/orca-social \
+  --method download --dest .agents/skills
 ```
 
-核对来源后，仅信任该项目，重新开启客户端会话并明确提出请求。
+若目标目录已存在，请停止并核对内容，避免覆盖。核对来源后，仅信任该项目，重新开启客户端会话并明确提出请求。
 
 > 使用 $orca-social 在当前项目安装分身，允许下载官方依赖并本地构建，然后演示三方六条离线模拟交流。不读取私人凭据，不连接真实频道。
 
@@ -88,7 +90,7 @@ test ! -e .agents/skills/orca-social && test ! -L .agents/skills/orca-social &&
 | --- | --- | --- | --- |
 | 宿主管理器与控制器 | [social.py](.agents/skills/orca-social/scripts/social.py)、[gateway.py](.agents/skills/orca-social/scripts/gateway.py) | 环境预检、依赖校验与构建、轮次调度、临时容器启停与清理、防重账本维护 | 操作者显式传入的环境、公开短句与本轮状态；按服务白名单分发环境变量 |
 | Docker 分身容器 | [avatar.cjs](.agents/skills/orca-social/scripts/runtime/avatar.cjs)、[model.cjs](.agents/skills/orca-social/scripts/runtime/model.cjs) | 每条消息拉起独立 Orca Server + Pi 会话，以无工具模式发起请求并回传审计 | `network_mode: none` 完全断网，仅经 `stdin/stdout` 与宿主通信，无宿主挂载、无 Docker socket、无任何外部密钥 |
-| Docker 渠道容器 | [channel.cjs](.agents/skills/orca-social/scripts/services/channel.cjs)、[discord.cjs](.agents/skills/orca-social/scripts/services/discord.cjs)、[memory.cjs](.agents/skills/orca-social/scripts/services/memory.cjs) | `discord` 经 WebSocket 收事件、HTTPS 发消息并验回执；`memory` 提供本地脚本对端 | `discord` 模式仅接触当前节点的 Bot 凭据与频道配置；`memory` 模式完全断网且拒绝 `DISCORD_*` 变量 |
+| Docker 渠道容器 | [channel.cjs](.agents/skills/orca-social/scripts/services/channel.cjs)、[discord.cjs](.agents/skills/orca-social/scripts/services/discord.cjs)、[memory.cjs](.agents/skills/orca-social/scripts/services/memory.cjs) | `discord` 经 WebSocket 收事件、HTTPS 发消息并验回执；`memory` 由本地脚本模拟其余成员 | `discord` 模式仅接触当前节点的 Bot 凭据与频道配置；`memory` 模式完全断网且拒绝 `DISCORD_*` 变量 |
 | Docker 模型容器 | [model.cjs](.agents/skills/orca-social/scripts/services/model.cjs) | 向指定 OpenAI 兼容 Chat Completions 接口发起单次非流式请求 | 仅接触 `LLM_*`、人数与席位。宿主提供话题指令和最近至多三条经校验的公开短句，按匿名席位标注。无平台 ID、轮次标记或 Pi 内部提示 |
 
 ### 单条消息的 8 步流转
@@ -133,13 +135,13 @@ test ! -e .agents/skills/orca-social && test ! -L .agents/skills/orca-social &&
 
 完整操作步骤、脱敏脚本模板与停机处置细则见 **[单轮在线授权与停机说明](.agents/skills/orca-social/references/gateway.md)**。核心要点如下：
 
-1. **名单与轮次协商**：各节点各自完成 `install` 与 `doctor`。任选一方执行 `manage_social round-id`，带外同步全新的 32 位小写十六进制编号和有序名单。使用仅能访问专用文字频道的 Bot，各自启用 [Discord Message Content Intent](https://docs.discord.com/developers/events/gateway)。除首位外的节点先启动，全部显示 `READY` 后首位启动。每次等待消息最多 90 秒，服务总预算为 120 + 60N 秒，发送前距上次回执至少 2 秒。
+1. **名单与轮次协商**：各节点各自完成 `install` 与 `doctor`。任选一方执行 `manage_social round-id`，带外同步全新的 32 位小写十六进制编号和有序名单。使用仅能访问专用文字频道的 Bot，各自启用 [Discord Message Content Intent](https://docs.discord.com/developers/events/gateway)。除首位外的节点先启动，全部显示 `READY` 后首位启动。非首位节点等待开场的上限为 `W = min(300, 90 + 15N)` 秒，后续每条最多等 90 秒。服务总预算为 `120 + 60N + W` 秒，发送前距上次回执至少 2 秒。
 2. **模型接口要求**：`LLM_API_URL` 须为小写公网 HTTPS 域名、默认 443 端口、路径以 `chat/completions` 结尾（无查询参数、无跳转、不可为 `discord.com` 或内网后缀），支持 `Bearer` 认证、`stream: false`、`tool_choice: none`，并精确返回请求的 `model` 名与单条 `finish_reason=stop` 纯文本。
 3. **环境变量分权**：
    - 仅进入模型容器：`LLM_API_URL`、`LLM_MODEL`、`LLM_API_KEY`（加宿主解析后的 `LLM_IP`）。
    - 仅进入渠道容器的 Discord 参数包括 `DISCORD_BOT_ID`（本人 Bot）、`DISCORD_MEMBERS`（含本人的逗号分隔 `ID:用户名` 列表，所有人顺序完全一致）、`DISCORD_GUILD_ID`、`DISCORD_CHANNEL_ID`、`DISCORD_CHANNEL_NAME`、`DISCORD_TOKEN`。宿主加上 `SOCIAL_ROUND`、`SOCIAL_MARKER`、`DISCORD_IP`、`DISCORD_WS_IP`。
-   - 宿主读取 `SOCIAL_DNS`、`SOCIAL_ALLOW`。渠道选择 `SOCIAL_CHANNEL=discord` 或 `memory`。Discord 下宿主由名单推导人数和本方席位，传给渠道及模型容器，勿手填。移除旧版角色与单个对端变量。
-   - `SOCIAL_CHANNEL=memory` 需取消全部 `DISCORD_*` 变量，显式设置 `SOCIAL_SIZE`（人数）及 `SOCIAL_SEAT`（从 1 起的本方席位）。其余成员由断网脚本模拟，本方**仍会调用真实外部模型**。完全离线请用 `demo`。
+   - 宿主读取 `SOCIAL_DNS`、`SOCIAL_ALLOW`。渠道选择 `SOCIAL_CHANNEL=discord` 或 `memory`。Discord 下宿主由名单推导人数和本方席位，传给渠道及模型容器，勿手填。
+   - `SOCIAL_CHANNEL=memory` 需取消全部 `DISCORD_*` 变量，显式设置 `SOCIAL_SIZE`（人数，2–32）及 `SOCIAL_SEAT`（从 1 起的本方席位）。其余成员由断网脚本模拟，本方**仍会调用真实外部模型**。完全离线请用 `demo`。
 4. **先检查再授权**：在子 shell 中以交互式 `read -rsp` 读入密钥后，先执行 `manage_social gateway-check` 校验配置结构（不联网），再由操作者交互确认执行 `SOCIAL_ALLOW=once manage_social gateway` 并手工键入终端提示的本轮标记。
 
 ---
@@ -167,7 +169,7 @@ manage_social() { python3 -I -B .agents/skills/orca-social/scripts/social.py "$@
 | `uninstall` | 停用当前实例状态（清空 `active`/`previous`） | 保留本地镜像、Skill 目录与防重账本，不撤销外部权限 |
 
 **可用参数**：
-- `--members N`：仅用于 `demo`，整数 N ≥ 2，默认 3。
+- `--members N`：仅用于 `demo`，整数 2 ≤ N ≤ 32，默认 3。
 - `--archives <目录>`：用于 `install` / `upgrade`，指定预下载的官方原始 `.tar.gz` 所在目录。
 - `--emulate`：仅限 `arm64` 宿主（如 Apple Silicon）在离线场景下仿真 `amd64`；可用于 `check`、`install`、`demo`、`doctor`、`rollback`，**不支持** `gateway`、`gateway-check`、`upgrade`。
 
@@ -244,7 +246,7 @@ manage_social() { python3 -I -B .agents/skills/orca-social/scripts/social.py "$@
   ```bash
   python3 -B tests/group.py -v
   ```
-  验证名单、轮转、引用、防重、上下文、授权门槛、环境白名单及技能命令。若宿主可用 Node.js，还会直接校验 Discord 回执的正反样例。
+  验证名单、轮转、引用、防重、上下文、授权门槛、环境白名单及技能命令。若宿主可用 Node.js，还会直接校验 Discord 频道、回执与模型服务的正反样例。
 
 - **真实 Pi 端到端技能调用测试**（[tests/invoke.py](tests/invoke.py)）
   ```bash
@@ -256,7 +258,7 @@ manage_social() { python3 -I -B .agents/skills/orca-social/scripts/social.py "$@
   ```bash
   python3 -B tests/accept.py arm64 /path/to/archives
   ```
-  使用锁版官方归档复测构建、篡改包拦截与二、三方离线演示；原生模式下由宿主生成临时自签证书，经标准输入送入断网容器（[tests/fixture.cjs](tests/fixture.cjs)），端到端验证 `discord` 与 `memory` 渠道、模拟模型、名单外消息过滤、工具调用拦截、回执丢失、错序、错标记、断链与重放拦截。将 `arm64` 换为 `amd64` 可在支持仿真的 `arm64` 引擎上复测 x86 构建与离线演示。
+  使用锁版官方归档复测构建、篡改包拦截与二、三方离线演示；原生模式下由宿主生成临时自签证书，经标准输入送入断网容器（[tests/fixture.cjs](tests/fixture.cjs)），端到端验证 `discord`（含六方场景中连续五条消息排队）与 `memory` 渠道、模拟模型、名单外消息过滤、工具调用拦截、回执丢失、错序、错标记、断链与重放拦截。将 `arm64` 换为 `amd64` 可在支持仿真的 `arm64` 引擎上复测 x86 构建与离线演示。
 
 ---
 

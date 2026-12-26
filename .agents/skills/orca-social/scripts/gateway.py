@@ -8,14 +8,10 @@ import sys
 import transport
 from adapters import REGISTRY,secret
 from brokers import Brokers
-from safety import check, speaker, prompt, plain, marker, history, WINDOW, LAPS
+from safety import check, speaker, prompt, plain, marker, history, WINDOW, LAPS, receive_timeout
 
 
 def configuration(env):
-    check(not any(k in env for k in ('SOCIAL_ROLE','DISCORD_PEER_ID','DISCORD_PEER_NAME','DISCORD_BOT_NAME')),
-          '请移除旧版角色及点对点配置')
-    if env.get('SOCIAL_CHANNEL')=='discord':
-        check('SOCIAL_SIZE' not in env and 'SOCIAL_SEAT' not in env,'频道席位由成员清单决定')
     kind=env.get('SOCIAL_CHANNEL')
     run_id=env.get('SOCIAL_ROUND','')
     dns=env.get('SOCIAL_DNS','system')
@@ -29,6 +25,10 @@ def configuration(env):
     check(re.fullmatch(r'[\w./:-]{1,100}',model,re.ASCII),'模型无效')
     key=secret(env.get('LLM_API_KEY',''))
     adapter=REGISTRY[kind](env)
+    allowed={'SOCIAL_CHANNEL','SOCIAL_ROUND','SOCIAL_DNS','SOCIAL_ALLOW'}
+    if kind=='memory':allowed.update(('SOCIAL_SIZE','SOCIAL_SEAT'))
+    if kind=='discord':allowed.update(adapter.env)
+    check(all(k in allowed for k in env if k.startswith(('SOCIAL_','DISCORD_'))),'未知渠道或群聊配置')
     check(not any(v and v in str((url,model,adapter.public,run_id,adapter.identity)) for v in (key,env.get('DISCORD_TOKEN'))),
           '凭据不能用于公开字段')
     group=adapter.group
@@ -71,7 +71,7 @@ def exchange(host,cfg,path,image):
     side=str(cfg['index']+1)
     with host.avatar(path,side,image) as avatar, Brokers(host,path,image,cfg) as brokers:
         brokers.start()
-        print('READY 已核验本侧身份和频道，等待本轮',flush=True)
+        print('READY 已核验本节点身份和频道，等待本轮',flush=True)
         for i in range(total):
             brokers.remaining(1)
             if speaker(size,i)==cfg['index']:
@@ -90,9 +90,9 @@ def exchange(host,cfg,path,image):
                 record(book,'intent-'+str(i),tools=0,distinct=len(seen))
                 receipt=brokers.call('channel',22,slot=i,parent=parent,text=reply)
                 check(receipt['text']==reply,'回执异常')
-                print('本侧已确认',i+1,'独立会话，零工具',flush=True)
+                print('本节点已确认',i+1,'独立会话，零工具',flush=True)
             else:
-                receipt=brokers.call('channel',90,slot=i,parent=parent)
+                receipt=brokers.call('channel',receive_timeout(size,i),slot=i,parent=parent)
             parent=receipt['id']
             check(parent not in ids,'重复回执')
             ids.add(parent)
@@ -100,10 +100,10 @@ def exchange(host,cfg,path,image):
             record(book,'receipt-'+str(i),confirmed=True)
         check(len(ids)==total and len(seen)==LAPS,'未完成')
         record(book,'complete',confirmed=total,local=LAPS)
-    print(total,'条确认，本侧两条，已断开',flush=True)
+    print(total,'条确认，本节点两条，已断开',flush=True)
 
 
-def run(host,identity,path,image,action):
+def run(host,path,image,action):
     cfg=configuration(os.environ)
     check(not (host.ROOT/('once-'+cfg['round'])).exists(),'本轮已使用')
     if action=='gateway-check':
@@ -111,7 +111,7 @@ def run(host,identity,path,image,action):
         return
     check(action=='gateway' and os.getenv('SOCIAL_ALLOW')=='once' and sys.stdin.isatty()
           and sys.stdout.isatty(),'须在本人终端授权单轮')
-    print('讨论复习方法，本侧最多两条，可能产生模型费用。请核对公开参数。')
+    print('讨论复习方法，本节点最多两条，可能产生模型费用。请核对公开参数。')
     print(cfg['kind'],'席位',cfg['index']+1,'共',cfg['size'],'人，最多',cfg['size']*LAPS,'条，','身份和服务地址已隐藏，请对照本人的本轮配置')
     check(input('确认独立授权，请键入本轮标记 '+marker(cfg)+'（含逗号）\n')==marker(cfg),'取消')
     def stop(*_):raise KeyboardInterrupt

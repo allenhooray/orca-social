@@ -6,9 +6,10 @@ from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
+from brokers import close_client
 from channel import Channel
 from transport import unique_fields
-from safety import Denied,check,position,speaker,LAPS
+from safety import Denied,check,position,speaker,LAPS,MAX_MEMBERS
 ROOT=Path.cwd()/'.orca-social'
 import build
 ENV={'PATH':os.environ['PATH'],'HOME':os.environ['HOME'],'COMPOSE_DISABLE_ENV_FILE':'1'}
@@ -52,12 +53,11 @@ def send(proc,value):
 def avatar(path,side,expected):
     name='social-'+uuid.uuid4().hex[:16]
     args=['compose','--env-file',os.devnull,'-p',name,'-f',str(path/'compose.yaml')]
-    # A fresh project name and a known container ID limit cleanup to this invocation.
-    docker(*args,'create','--pull','never','--no-build','avatar',side=side,timeout=55)
-    cid=docker(*args,'ps','-a','-q','avatar',side=side)
-    check(re.fullmatch('[0-9a-f]{12,64}',cid),'无法确认容器')
     p=None
     try:
+        docker(*args,'create','--pull','never','--no-build','avatar',side=side,timeout=55)
+        cid=docker(*args,'ps','-a','-q','avatar',side=side)
+        check(re.fullmatch('[0-9a-f]{12,64}',cid),'无法确认容器')
         info=json.loads(docker('inspect','--format','{{json .}}',cid))
         check(info['Config']['Labels']['com.docker.compose.project']==name,'项目冲突')
         check({x.split('=',1)[0] for x in info['Config']['Env']}==
@@ -73,11 +73,11 @@ def avatar(path,side,expected):
         check(receive(p)==dict(kind='isolated',side=side),'隔离探针失败')
         yield p
     finally:
-        docker('rm','-f',cid)
-        if p:
-            p.wait(timeout=10)
-            p.stdin.close()
-            p.stdout.close()
+        # The unique project also covers a partial create with no known container ID.
+        try:
+            docker(*args,'down','--timeout','1',side=side,timeout=35)
+        finally:
+            close_client(p)
 
 def simulate(path,identity,full,size):
     channel=Channel(size)
@@ -151,7 +151,7 @@ def dispatch(a,arch):
         build.compose(path,meta)
         if action in ('gateway','gateway-check'):
             import gateway
-            gateway.run(sys.modules[__name__],None,path,meta['image'],action)
+            gateway.run(sys.modules[__name__],path,meta['image'],action)
             return
         simulate(path,meta['image'],action=='demo',a.members or 3)
     if old!=meta:save('state.json',dict(rec,active=meta,previous=old))
@@ -198,7 +198,7 @@ def run(a):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('action',choices='check install doctor demo auth round-id gateway-check gateway upgrade rollback uninstall'.split())
-    p.add_argument('--members',type=int,help='离线演示人数，至少两人，默认三人')
+    p.add_argument('--members',type=int,help=f'离线演示人数 2–{MAX_MEMBERS}，默认三人')
     p.add_argument('--archives',help='可选，已下载的官方原始 tar.gz 所在目录')
     p.add_argument('--emulate',action='store_true',help='明确允许跨架构的本地模拟')
     try: run(p.parse_args())

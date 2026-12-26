@@ -6,7 +6,18 @@ import re
 import subprocess as sp
 import time
 import uuid
-from safety import check
+from safety import check, receive_timeout
+
+def close_client(proc):
+    """Reap docker start -ai even if container removal failed."""
+    if proc is None:return
+    with proc.stdout,proc.stdin:
+        try:
+            proc.wait(timeout=10)
+        except sp.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
 
 @contextlib.contextmanager
 def service(host,path,image,name,values,offline):
@@ -35,18 +46,18 @@ def service(host,path,image,name,values,offline):
         proc=sp.Popen(['docker','start','-ai',cid],env=host.ENV,stdin=sp.PIPE,stdout=sp.PIPE,stderr=sp.DEVNULL)
         yield proc
     finally:
-        host.docker(*args,'down','--timeout','1',timeout=35)
-        if proc:
-            proc.wait(timeout=10)
-            proc.stdin.close()
-            proc.stdout.close()
+        try:
+            host.docker(*args,'down','--timeout','1',timeout=35)
+        finally:
+            close_client(proc)
 
 
 class Brokers(contextlib.ExitStack):
     def __init__(self,host,path,image,cfg):
         super().__init__()
         self.host,self.path,self.image=host,path,image
-        self.deadline=time.monotonic()+120+60*cfg['size']
+        size=cfg['size']
+        self.deadline=time.monotonic()+120+60*size+receive_timeout(size,0)
         self.cfg=cfg
         self.channels={}
 

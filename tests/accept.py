@@ -14,7 +14,7 @@ BASE=sys.argv[2]
 values=dict(SOCIAL_ROUND=secrets.token_hex(16),SOCIAL_CHANNEL='discord',
     LLM_API_URL='https://fixture.invalid/v1/chat/completions',LLM_API_KEY=secrets.token_hex(24),
     LLM_MODEL='mock-only',DISCORD_TOKEN=secrets.token_hex(25),DISCORD_BOT_ID='1'*18,
-    DISCORD_MEMBERS=','.join(str(i)*18+':bot'+str(i) for i in (1,2,5)),DISCORD_GUILD_ID='3'*18,DISCORD_CHANNEL_ID='4'*18,
+    DISCORD_MEMBERS=','.join(str(i)*18+':bot'+str(i) for i in (1,2,5,6,7,8)),DISCORD_GUILD_ID='3'*18,DISCORD_CHANNEL_ID='4'*18,
     DISCORD_CHANNEL_NAME='study')
 def safe(data):
     for k in ['LLM_API_KEY','DISCORD_TOKEN']:
@@ -111,6 +111,7 @@ if __name__=='__main__':
         assert cli('demo').count('独立会话，零工具'.encode())==6
         assert cli('demo','--members','2').count('独立会话，零工具'.encode())==4
         cli('demo','--members','1',error=True)
+        cli('demo','--members',str(safety.MAX_MEMBERS+1),error=True)
         meta=social.state()['active']
         image=meta['image']
         path=Path('verified')
@@ -133,11 +134,12 @@ if __name__=='__main__':
             endpoint_test('discord',1)
             endpoint_test('discord',3)
             endpoint_test('discord',2,size=2)
+            endpoint_test('discord',6,size=6)
             endpoint_test('memory',2,size=5)
             for fault in ('tools','lost'):endpoint_test('discord',1,fault)
             for fault in ('order','replay','marker','parent'):endpoint_test('discord',3,fault)
         cli('uninstall')
-        assert social.state()['active'] is None and (EMU or len(list(ROOT.glob('once-*')))==10)
+        assert social.state()['active'] is None and (EMU or len(list(ROOT.glob('once-*')))==11)
         social.docker('image','rm',meta['tag'])
         print('PASS data retained',ARCH)
         os.chdir(HERE)

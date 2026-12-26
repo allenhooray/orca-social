@@ -26,6 +26,7 @@ for part,names in (('runtime','avatar entry model stream wire'),('services','cha
 names=set(git('ls-files','-z').decode().strip('\0').split('\0'))
 check(names==expected,'unexpected or missing tracked paths')
 sensitive=[
+    r'orca-social-(?:multiparty|standalone)',
     r'-----BEGIN [A-Z ]*PRIVATE KEY-----',r'(?<![\w])\d{17,20}(?![\w])',
     r'\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b',r'/(?:Users|home)/[\w.-]+/',
     r'\b(?:gh[pousr]_|github_pat_|sk-)[\w-]{16,}',r'\bGOCSPX-[\w-]{12,}',

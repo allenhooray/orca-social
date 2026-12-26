@@ -7,7 +7,7 @@ class Discord {
   }
   async open(){
     this.base='/api/v10/channels/'+env.DISCORD_CHANNEL_ID
-    this.members=env.DISCORD_MEMBERS.split(',').map(row=>{
+    this.members=env.DISCORD_MEMBERS.split(',',size+1).map(row=>{
       check(/^[1-9][0-9]{16,19}:[a-zA-Z0-9_.-]{2,32}$/.test(row))
       const [id,username]=row.split(':')
       return {id,username:username.toLowerCase()}
@@ -15,6 +15,8 @@ class Discord {
     this.allowed=new Set(this.members.map(m=>m.id))
     check(this.members.length===size && this.allowed.size===size && this.member(index)===env.DISCORD_BOT_ID &&
           new Set(this.members.map(m=>m.username)).size===size)
+    const scope=[env.DISCORD_GUILD_ID,env.DISCORD_CHANNEL_ID]
+    check(scope[0]!==scope[1] && scope.every(id=>/^[1-9][0-9]{16,19}$/.test(id) && !this.allowed.has(id)))
     this.identity={self:this.member(index),size,index,scope:env.DISCORD_GUILD_ID+'/'+env.DISCORD_CHANNEL_ID}
     this.cursor=0
     check((await this.api('/api/v10/gateway')).url.replace(/\/$/,'')==='wss://gateway.discord.gg')
@@ -55,7 +57,7 @@ class Discord {
           d.channel_id===env.DISCORD_CHANNEL_ID && this.allowed.has(d.author?.id) &&
           d.author.id!==this.identity.self){
           // Reject authorized senders speaking early, even during local inference.
-          check(this.cursor<total && this.cursor%size!==index && this.queue.length<4)
+          check(this.cursor<total && this.cursor%size!==index && this.queue.length<size)
           this.author(d.author,this.cursor%size)
           check(d.content.startsWith(this.prefix(this.cursor)))
           this.cursor++
