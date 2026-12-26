@@ -19,26 +19,41 @@ def plain(text):
     return text
 
 
-TASKS=(
-    '请提问，怎样验证间隔复习是否比集中复习记得更久？',
-    '请回答，给出公平比较两种复习方法的做法。',
-    '请承接上句，补充怎样检查长期记忆效果。',
-    '请承接上句，用一句具体建议收尾，别再提问。'
-)
-def prompt(slot,prior):
-    check(type(slot) is int and 0<=slot<len(TASKS),'slot')
+LAPS=2
+WINDOW=3
+
+
+def position(size,index):
+    # Wire indices are zero-based. Leave room for exact slot arithmetic in JS.
+    check(type(size) is int and 2<=size<2**52 and type(index) is int and 0<=index<size,'成员配置无效')
+    return dict(size=size,index=index)
+
+
+def speaker(size,slot):
+    check(type(slot) is int and 0<=slot<LAPS*size,'轮次无效')
+    return slot%size
+
+
+def prompt(size,slot):
+    speaker(size,slot)
     if slot==0:
-        check(prior=='','root')
-        return TASKS[slot]
-    return '话题是比较间隔复习与集中复习。上一句：'+plain(prior).rstrip('。！？')+'。'+TASKS[slot]
+        return '请提问，怎样验证间隔复习是否比集中复习记得更久？'
+    if slot==size*LAPS-1:
+        return '请用一句具体的复习实验建议收尾，别再提问。'
+    if slot<size:
+        return '请补充公平比较间隔复习与集中复习的实验做法。'
+    return '请补充怎样检查两种复习方法对长期记忆的影响。'
+
+
+def history(size,slot,recent):
+    speaker(size,slot)
+    check(len(recent)==min(slot,WINDOW),'上下文缺失')
+    return [dict(speaker=speaker(size,i)+1,text=plain(text))
+            for i,text in enumerate(recent,slot-len(recent))]
 
 
 def marker(cfg):
-    # Public correlation only. No channel, account or credential is encoded here.
+    # Bind the ordered roster and room, excluding node-specific identity and secrets.
     alphabet='松竹梅兰星月风云山水晴雪春夏秋冬'
-    return ''.join(alphabet[int(c,16)] for c in hashlib.sha256(cfg['round'].encode()).hexdigest()[:12])+'，'
-
-
-def mine(cfg,slot):
-    check(type(slot) is int and 0<=slot<4,'round')
-    return slot%2==int(cfg['role']=='reply')
+    source='|'.join(('group-v1',cfg['round'],cfg['kind'],str(cfg['size']),cfg['adapter'].binding))
+    return ''.join(alphabet[int(c,16)] for c in hashlib.sha256(source.encode()).hexdigest()[:12])+'，'

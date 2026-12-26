@@ -8,13 +8,13 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from channel import Channel
 from transport import unique_fields
-from safety import Denied,check
+from safety import Denied,check,position,speaker,LAPS
 ROOT=Path.cwd()/'.orca-social'
 import build
 ENV={'PATH':os.environ['PATH'],'HOME':os.environ['HOME'],'COMPOSE_DISABLE_ENV_FILE':'1'}
 if 'DOCKER_CONFIG' in os.environ: ENV['DOCKER_CONFIG']=os.environ['DOCKER_CONFIG']
 
-def docker(*cmd,side='a',optional=False,timeout=25):
+def docker(*cmd,side='1',optional=False,timeout=25):
     p=sp.run(['docker',*cmd],env=dict(ENV,SOCIAL_SIDE=side),stdin=sp.DEVNULL,
              capture_output=True,text=True,timeout=timeout)
     if p.returncode:
@@ -79,14 +79,19 @@ def avatar(path,side,expected):
             p.stdin.close()
             p.stdout.close()
 
-def simulate(path,identity,full):
-    channel=Channel()
-    answers=['怎样检验复习方法的效果？','选难度相近的材料，控制学习时长。','隔几天再测一次，比较记忆效果。','交换材料重复测试，检查结果是否稳定。']
+def simulate(path,identity,full,size):
+    channel=Channel(size)
+    answers=['选难度相近的材料，控制学习时长。','隔几天再测一次，比较记忆效果。',
+             '请两组使用同一份测验。','记录每次复习和测试之间的间隔。']
     seen=set()
-    with contextlib.ExitStack() as stack:
-        actors=[stack.enter_context(avatar(path,s,identity)) for s in ('ab' if full else 'a')]
-        for n,result in enumerate(answers if full else answers[:1]):
-            proc=actors[n%2]
+    total=size*LAPS
+    for n in range(total if full else 1):
+        seat=str(speaker(size,n)+1)
+        result=answers[(n-1)%len(answers)]
+        if n==0:result='怎样检验复习方法的效果？'
+        if n==total-1:result='交换材料重复测试，检查结果是否稳定。'
+        # One disposable avatar at a time, independent of the roster size.
+        with avatar(path,seat,identity) as proc:
             text=channel.prompt()
             send(proc,{'text':text})
             check(receive(proc)==dict(kind='model',text=text,tools=0,isolated=True),'请求隔离失败')
@@ -97,7 +102,7 @@ def simulate(path,identity,full):
                   audit['isolated'] and audit['tools']==0 and audit['session'] not in seen,'回答验收失败')
             channel.exchange(n,text,done['answer'])
             seen.add(audit['session'])
-            print('模拟通过',n+1,'独立会话，零工具',flush=True)
+            print('模拟通过',n+1,'席位',seat,result,'独立会话，零工具',flush=True)
 
 def save(name,data):
     with tempfile.NamedTemporaryFile(mode='w',dir=ROOT,delete=False) as f:
@@ -148,13 +153,16 @@ def dispatch(a,arch):
             import gateway
             gateway.run(sys.modules[__name__],None,path,meta['image'],action)
             return
-        simulate(path,meta['image'],action=='demo')
+        simulate(path,meta['image'],action=='demo',a.members or 3)
     if old!=meta:save('state.json',dict(rec,active=meta,previous=old))
     print(action,'OK',build.VERSION,'已停止临时容器',flush=True)
 
 
 def run(a):
     os.umask(0o077)
+    if a.members is not None:
+        check(a.action=='demo','仅 demo 可指定人数')
+        position(a.members,0)
     if a.action=='round-id':
         import secrets
         print(secrets.token_hex(16))
@@ -190,6 +198,7 @@ def run(a):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('action',choices='check install doctor demo auth round-id gateway-check gateway upgrade rollback uninstall'.split())
+    p.add_argument('--members',type=int,help='离线演示人数，至少两人，默认三人')
     p.add_argument('--archives',help='可选，已下载的官方原始 tar.gz 所在目录')
     p.add_argument('--emulate',action='store_true',help='明确允许跨架构的本地模拟')
     try: run(p.parse_args())

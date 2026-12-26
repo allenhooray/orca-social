@@ -46,7 +46,7 @@ class Brokers(contextlib.ExitStack):
     def __init__(self,host,path,image,cfg):
         super().__init__()
         self.host,self.path,self.image=host,path,image
-        self.deadline=time.monotonic()+240
+        self.deadline=time.monotonic()+120+60*cfg['size']
         self.cfg=cfg
         self.channels={}
 

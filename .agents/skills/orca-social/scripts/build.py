@@ -22,17 +22,17 @@ def services(lock):
     result={}
     for name,modules,fields in [
         ('channel',['discord','memory','channel'],
-         'SOCIAL_CHANNEL SOCIAL_MARKER SOCIAL_ROUND DISCORD_BOT_ID DISCORD_PEER_ID DISCORD_TOKEN '
-         'DISCORD_GUILD_ID DISCORD_CHANNEL_ID DISCORD_CHANNEL_NAME DISCORD_BOT_NAME DISCORD_PEER_NAME '
+         'SOCIAL_CHANNEL SOCIAL_MARKER SOCIAL_ROUND DISCORD_BOT_ID DISCORD_MEMBERS DISCORD_TOKEN '
+         'DISCORD_GUILD_ID DISCORD_CHANNEL_ID DISCORD_CHANNEL_NAME '
          'DISCORD_IP DISCORD_WS_IP'),
         ('model',['model'],'LLM_API_URL LLM_API_KEY LLM_MODEL LLM_IP')]:
         src='\n'.join((HERE/'services'/(mod+'.cjs')).read_text() for mod in ['common','transport',*modules])
         result[name]={'image':lock['tag'],'platform':lock['platform'],'pull_policy':'never',
-            'command':['node','-e',src.replace('$','$$')],'environment':['SOCIAL_ROLE',*fields.split()],
+            'command':['node','-e',src.replace('$','$$')],'environment':['SOCIAL_SIZE','SOCIAL_SEAT',*fields.split()],
             'network_mode':'${SOCIAL_NETWORK:-none}','user':'10001:10001','init':True,'read_only':True,'stdin_open':True,
             'restart':'no','cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],
             'pids_limit':48,'mem_limit':'192m','cpus':1,'logging':{'driver':'none'}}
-    result['memory']=dict(result['channel'],environment=['SOCIAL_ROLE','SOCIAL_CHANNEL'])
+    result['memory']=dict(result['channel'],environment=['SOCIAL_SIZE','SOCIAL_SEAT','SOCIAL_CHANNEL'])
     return {'services':result}
 
 

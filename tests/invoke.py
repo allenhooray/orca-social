@@ -7,10 +7,10 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 BASE=Path(__file__).resolve().parents[1]
 SKILL='.agents/skills/orca-social/SKILL.md'
-PROMPT='使用 $orca-social 在当前项目安装分身，允许下载官方依赖并本地构建，然后演示四轮离线模拟交流。'
+PROMPT='使用 $orca-social 在当前项目安装分身，允许下载官方依赖并本地构建，然后演示三方六条离线模拟交流。'
 VERSION='5.0.0'
 ARCH={'aarch64':'arm64','arm64':'arm64','x86_64':'amd64'}[os.uname().machine]
-DONE='已完成离线安装和四轮模拟交流。'
+DONE='已完成离线安装和三方六条模拟交流。'
 SKIPPED='未发现项目技能，停止。'
 
 def require(ok,why):
@@ -70,7 +70,7 @@ class Scenario:
             if self.step==3:
                 require(result.count('独立会话，零工具')==1,'missing installation probe')
             if self.step==4:
-                require(result.count('独立会话，零工具')==4,'missing simulated rounds')
+                require(result.count('独立会话，零工具')==6,'missing simulated rounds')
             print('PASS tool result',self.actions[self.step-2],flush=True)
         else: raise RuntimeError('unexpected extra request')
         self.step+=1

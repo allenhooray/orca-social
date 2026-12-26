@@ -1,7 +1,7 @@
 const http = require('node:http')
 const fs = require('node:fs')
 const side = process.env.SIDE
-if (!['a','b'].includes(side)) throw Error('side')
+if (!/^[1-9][0-9]{0,15}$/.test(side) || !Number.isSafeInteger(Number(side))) throw Error('side')
 const bus = '/bus/text.sock'
 
 async function read(stream, limit = 32768) {

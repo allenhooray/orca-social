@@ -5,24 +5,40 @@ async function fixture(){
   const {key,cert,fault}=JSON.parse((await lines.next()).value)
   require('node:tls').setDefaultCACertificates([cert])
   const srv=https.createServer({key,cert})
-  const answers=['怎样检验间隔复习的效果？','对比同等学习时间下的两组材料。','一周后用同等难度的试题复测。','交换材料再测试一次。']
-  const me={id:env.DISCORD_BOT_ID,username:env.DISCORD_BOT_NAME,bot:true}
-  const peer={id:env.DISCORD_PEER_ID,username:env.DISCORD_PEER_NAME,bot:true}
+  function answer(i){
+    if(i===0)return '怎样检验间隔复习的效果？'
+    if(i===total-1)return '交换材料再测试一次。'
+    return i<size?'对比同等学习时间下的两组材料。':'一周后用同等难度的试题复测。'
+  }
+  const members=(env.DISCORD_MEMBERS||'').split(',').map(row=>{
+    const [id,username]=row.split(':')
+    return {id,username,bot:true}
+  })
+  const me=members[index]
   const room={id:env.DISCORD_CHANNEL_ID,guild_id:env.DISCORD_GUILD_ID,name:env.DISCORD_CHANNEL_NAME,type:0}
   const base='/api/v10/channels/'+room.id
-  let turn=0,previous=null,event,sequence=0,modelTurn=first
-  function message(local){
+  let turn=0,previous=null,event,sequence=0,modelTurn=index
+  function message(){
     const id=String(BigInt(Date.now()-1420070400000)<<22n)
-    const target=local?peer:me
-    const msg={id,guild_id:room.guild_id,channel_id:room.id,author:local?me:peer,
-      type:turn?19:0,mentions:[target],content:'<@'+target.id+'> '+(turn?'':env.SOCIAL_MARKER)+answers[turn]}
+    const msg={id,guild_id:room.guild_id,channel_id:room.id,author:members[turn%size],
+      type:turn?19:0,mentions:[],content:env.SOCIAL_MARKER+turn+'：'+answer(turn)}
     if(previous) msg.message_reference={message_id:previous,channel_id:room.id,guild_id:room.guild_id,fail_if_not_exists:true}
     previous=id
     turn++
     return msg
   }
   function reply(){
-    if(turn<4 && turn%2!==first) setTimeout(()=>event(0,message(false),'MESSAGE_CREATE'),150)
+    if(turn<total && turn%size!==index) setTimeout(()=>{
+      const msg=message()
+      // Same room and plausible payload, but neither outsider may advance the chain.
+      for(const bot of [true,false])event(0,{...msg,author:{...msg.author,id:'9'.repeat(18),bot}},'MESSAGE_CREATE')
+      if(fault==='order') msg.author=members[1]
+      if(fault==='marker') msg.content='无效标记，'+msg.content
+      if(fault==='parent' && turn===2)msg.message_reference.message_id='7'.repeat(18)
+      event(0,msg,'MESSAGE_CREATE')
+      if(fault==='replay')event(0,msg,'MESSAGE_CREATE')
+      else reply()
+    },150)
   }
   srv.on('request',async(req,res)=>{
     const json=data=>{res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(data))}
@@ -34,12 +50,17 @@ async function fixture(){
       assert.deepEqual(Object.keys(p).sort(),['messages','model','stream','tool_choice'])
       assert.equal(p.tool_choice,'none')
       assert.equal(p.model,'mock-only')
-      assert.deepEqual(p.messages.map(x=>x.role),['system','user'])
+      const start=Math.max(0,modelTurn-3)
+      assert.equal(p.messages[0].role,'system')
+      assert.equal(p.messages.length,2+modelTurn-start)
+      assert.equal(p.messages.at(-1).role,'user')
+      assert(p.messages.at(-1).content.startsWith('你是成员'+(index+1)+'。'))
+      for(let i=start;i<modelTurn;i++)
+        assert.deepEqual(p.messages[i-start+1],{role:'user',content:'成员'+(i%size+1)+'：'+answer(i)})
       assert(!/fixture|TURN_|@|sandbox|[0-9]{8}/.test(content))
-      if(modelTurn) assert(p.messages[1].content.includes(answers[modelTurn-1].replace(/[。？]$/,'')))
-      const message={role:'assistant',content:answers[modelTurn]}
+      const message={role:'assistant',content:answer(modelTurn)}
       if(fault==='tools') message.tool_calls=[{}]
-      modelTurn+=2
+      modelTurn+=size
       return json({model:p.model,choices:[{message,finish_reason:'stop'}]})
     }
     if(req.url==='/api/v10/gateway'){
@@ -50,13 +71,13 @@ async function fixture(){
     if(req.url==='/api/v10/users/@me')return json(me)
     if(req.url===base)return json(room)
     assert.equal(req.url,base+'/messages')
-    assert.equal(turn%2,first)
-    assert(turn<4)
+    assert.equal(turn%size,index)
+    assert(turn<total)
     const p=JSON.parse(content)
-    const msg=message(true)
+    const msg=message()
     assert.equal(p.content,msg.content)
     assert.deepEqual(p.message_reference,msg.message_reference)
-    assert.deepEqual(p.allowed_mentions,{parse:[],users:[peer.id],replied_user:false})
+    assert.deepEqual(p.allowed_mentions,{parse:[],replied_user:false})
     assert(p.enforce_nonce && p.nonce.length===24)
     if(fault==='lost')return res.destroy()
     json({...msg,nonce:p.nonce})
@@ -81,9 +102,9 @@ async function fixture(){
         const msg=JSON.parse(buf.subarray(h,h+n).map((b,i)=>b^buf[h-4+i%4]).toString())
         buf=buf.subarray(h+n)
         if(msg.op===1){event(11,null);continue}
-        assert(msg.op===2 && msg.d.intents===512 && msg.d.token===env.DISCORD_TOKEN)
+        assert(msg.op===2 && msg.d.intents===33280 && msg.d.token===env.DISCORD_TOKEN)
         event(0,{user:me},'READY')
-        event(0,{author:peer,channel_id:'other',guild_id:room.guild_id},'MESSAGE_CREATE')
+        event(0,{author:members[0],channel_id:'other',guild_id:room.guild_id},'MESSAGE_CREATE')
         reply()
       }
     })

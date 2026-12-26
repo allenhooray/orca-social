@@ -16,7 +16,7 @@ def check(ok,reason):
 
 skill='.agents/skills/orca-social/'
 expected={'README.md','architecture.svg','message.svg','.gitignore',
-          'tests/source.py','tests/accept.py','tests/invoke.py','tests/fixture.cjs'}
+          'tests/source.py','tests/group.py','tests/accept.py','tests/invoke.py','tests/fixture.cjs'}
 expected.update(skill+n for n in ('SKILL.md','agents/openai.yaml','references/gateway.md'))
 scripts=skill+'scripts/'
 expected.update(scripts+n+'.py' for n in 'adapters brokers build channel gateway safety social transport'.split())

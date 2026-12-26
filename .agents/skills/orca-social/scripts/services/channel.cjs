@@ -6,10 +6,11 @@ async function run(){
   let parent=null,last=0
   try {
     const identity=await adapter.open()
+    check(identity.size===size && identity.index===index && adapter.member(index)===identity.self)
     send({ready:true,identity})
-    for(let slot=0;slot<4;slot++){
+    for(let slot=0;slot<total;slot++){
       const cmd=await next()
-      const local=slot%2===first
+      const local=slot%size===index
       check(cmd.slot===slot && cmd.parent===parent && (cmd.text!==undefined)===local)
       const request={slot,parent}
       if(local){
@@ -19,8 +20,8 @@ async function run(){
       const receipt=local?await adapter.send(request):await adapter.receive(request)
       check(receipt.parent===parent && !seen.has(receipt.id) && typeof receipt.id==='string' &&
             /^[a-zA-Z0-9_-]{1,64}$/.test(receipt.id) &&
-            receipt.author===(local?identity.self:identity.peer) && receipt.scope===identity.scope &&
-            receipt.target===(local?identity.peer:identity.self) && (!local||receipt.text===cmd.text))
+            receipt.author===adapter.member(slot%size) && receipt.scope===identity.scope &&
+            receipt.slot===slot && (!local||receipt.text===cmd.text))
       plain(receipt.text)
       parent=receipt.id
       seen.add(parent)

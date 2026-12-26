@@ -11,10 +11,10 @@ ARCH=sys.argv[1]
 assert ARCH in ('arm64','amd64')
 EMU=['--emulate'] if ARCH=='amd64' and os.uname().machine in ('aarch64','arm64') else []
 BASE=sys.argv[2]
-values=dict(SOCIAL_ROLE='start',SOCIAL_ROUND=secrets.token_hex(16),SOCIAL_CHANNEL='discord',
+values=dict(SOCIAL_ROUND=secrets.token_hex(16),SOCIAL_CHANNEL='discord',
     LLM_API_URL='https://fixture.invalid/v1/chat/completions',LLM_API_KEY=secrets.token_hex(24),
-    LLM_MODEL='mock-only',DISCORD_TOKEN=secrets.token_hex(25),DISCORD_BOT_ID='1'*18,DISCORD_BOT_NAME='first',
-    DISCORD_PEER_ID='2'*18,DISCORD_PEER_NAME='second',DISCORD_GUILD_ID='3'*18,DISCORD_CHANNEL_ID='4'*18,
+    LLM_MODEL='mock-only',DISCORD_TOKEN=secrets.token_hex(25),DISCORD_BOT_ID='1'*18,
+    DISCORD_MEMBERS=','.join(str(i)*18+':bot'+str(i) for i in (1,2,5)),DISCORD_GUILD_ID='3'*18,DISCORD_CHANNEL_ID='4'*18,
     DISCORD_CHANNEL_NAME='study')
 def safe(data):
     for k in ['LLM_API_KEY','DISCORD_TOKEN']:
@@ -28,7 +28,7 @@ def cli(*args,error=False,env=None):
     print('PASS',args[0],'rejected' if error else 'ok',flush=True)
     return r.stdout
 
-def endpoint_test(kind,role,fault=''):
+def endpoint_test(kind,seat,fault='',size=3):
     import gateway,transport,social,safety,brokers
     # Use actual shipped scripts and Docker policies. Add loopback TLS fixtures ONLY to a test
     # copy of the Compose command, after normal verification. No production bypass switch.
@@ -42,8 +42,13 @@ def endpoint_test(kind,role,fault=''):
     f.mkdir(exist_ok=True)
     (f/'services.json').write_text(json.dumps(plan))
     (f/'compose.yaml').write_bytes((path/'compose.yaml').read_bytes())
-    info={**values,'SOCIAL_ROLE':role,'SOCIAL_CHANNEL':kind,'SOCIAL_ROUND':secrets.token_hex(16)}
-    if kind=='memory':info={k:v for k,v in info.items() if not k.startswith('DISCORD_')}
+    info={**values,'SOCIAL_CHANNEL':kind,'SOCIAL_ROUND':secrets.token_hex(16)}
+    if kind=='memory':
+        info={k:v for k,v in info.items() if not k.startswith('DISCORD_')}
+        info.update(SOCIAL_SIZE=str(size),SOCIAL_SEAT=str(seat))
+    else:
+        members=values['DISCORD_MEMBERS'].split(',')[:size]
+        info.update(DISCORD_MEMBERS=','.join(members),DISCORD_BOT_ID=members[seat-1].split(':')[0])
     cfg=gateway.configuration(info)
     cfg['offline']=True
     with patch.object(transport,'address',return_value='127.0.0.2'):
@@ -62,15 +67,25 @@ def endpoint_test(kind,role,fault=''):
     book=ROOT/('once-'+info['SOCIAL_ROUND'])
     with patch.object(brokers,'service',service):
         try: gateway.exchange(social,cfg,f,image)
-        except (ValueError,BrokenPipeError):
-            assert fault and (book/'model-0').exists() and not (book/'receipt-0').exists()
-            assert (book/'intent-0').exists()==(fault=='lost')
-        else: assert not fault and (book/'complete').exists() and len(list(book.glob('receipt-*')))==4
+        except safety.Denied as exc:
+            assert str(exc)=='分身退出或协议异常',str(exc)
+            assert fault and not (book/'complete').exists()
+            if fault in ('tools','lost'):
+                assert (book/'model-0').exists() and not (book/'receipt-0').exists()
+                assert (book/'intent-0').exists()==(fault=='lost')
+            else:
+                assert not list(book.glob('model-*'))
+                if fault=='parent':assert (book/'receipt-0').exists()
+                assert not (book/'receipt-1').exists()
+        else:
+            assert not fault and (book/'complete').exists() and len(list(book.glob('receipt-*')))==size*2
+            assert json.loads((book/'complete').read_text())==dict(confirmed=size*2,local=2)
+            assert {p.name for p in book.glob('intent-*')}=={'intent-'+str(i) for i in (seat-1,seat-1+size)}
     for record in book.iterdir():safe(record.read_bytes())
     try:gateway.reserve(ROOT,cfg)
     except safety.Denied:pass
     else:raise AssertionError('replay')
-    print('PASS',kind,role,fault or '4 turns','replay blocked',flush=True)
+    print('PASS',kind,size,seat,fault or 'complete','ledger replay blocked',flush=True)
 
 if __name__=='__main__':
     import shutil
@@ -93,7 +108,9 @@ if __name__=='__main__':
         print('PASS tampered archives rejected before build',flush=True)
         cli('install','--archives',str(archives))
         cli('doctor')
-        assert cli('demo').count('独立会话，零工具'.encode())==4
+        assert cli('demo').count('独立会话，零工具'.encode())==6
+        assert cli('demo','--members','2').count('独立会话，零工具'.encode())==4
+        cli('demo','--members','1',error=True)
         meta=social.state()['active']
         image=meta['image']
         path=Path('verified')
@@ -104,7 +121,7 @@ if __name__=='__main__':
             cli('gateway',env={**SAFE,**values},error=True)
             for k,v in [('SOCIAL_CHANNEL','other'),('LLM_API_KEY',''),('DISCORD_TOKEN',''),
                         ('LLM_API_URL','http://localhost'),('LLM_API_URL','https://127.0.0.1/chat/completions'),
-                        ('DISCORD_BOT_ID',values['DISCORD_PEER_ID']),('SOCIAL_ROUND','bad')]:
+                        ('DISCORD_BOT_ID','9'*18),('SOCIAL_ROUND','bad')]:
                 try:gateway.configuration({**values,k:v})
                 except safety.Denied:pass
                 else:raise AssertionError(k)
@@ -113,12 +130,14 @@ if __name__=='__main__':
                 except safety.Denied:pass
                 else:raise AssertionError('nonpublic')
             print('PASS 7 negative config, 5 blocked IP')
-            endpoint_test('discord','start')
-            endpoint_test('memory','reply')
-            endpoint_test('discord','start','tools')
-            endpoint_test('discord','start','lost')
+            endpoint_test('discord',1)
+            endpoint_test('discord',3)
+            endpoint_test('discord',2,size=2)
+            endpoint_test('memory',2,size=5)
+            for fault in ('tools','lost'):endpoint_test('discord',1,fault)
+            for fault in ('order','replay','marker','parent'):endpoint_test('discord',3,fault)
         cli('uninstall')
-        assert social.state()['active'] is None and (EMU or len(list(ROOT.glob('once-*')))==4)
+        assert social.state()['active'] is None and (EMU or len(list(ROOT.glob('once-*')))==10)
         social.docker('image','rm',meta['tag'])
         print('PASS data retained',ARCH)
         os.chdir(HERE)

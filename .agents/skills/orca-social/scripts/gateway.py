@@ -1,4 +1,5 @@
 """Bounded dialogue. Platform adapters own all external identities and wire formats."""
+from collections import deque
 import json
 import os
 import re
@@ -7,16 +8,19 @@ import sys
 import transport
 from adapters import REGISTRY,secret
 from brokers import Brokers
-from safety import check, mine, prompt, plain, marker
+from safety import check, speaker, prompt, plain, marker, history, WINDOW, LAPS
 
 
 def configuration(env):
-    role=env.get('SOCIAL_ROLE')
+    check(not any(k in env for k in ('SOCIAL_ROLE','DISCORD_PEER_ID','DISCORD_PEER_NAME','DISCORD_BOT_NAME')),
+          '请移除旧版角色及点对点配置')
+    if env.get('SOCIAL_CHANNEL')=='discord':
+        check('SOCIAL_SIZE' not in env and 'SOCIAL_SEAT' not in env,'频道席位由成员清单决定')
     kind=env.get('SOCIAL_CHANNEL')
     run_id=env.get('SOCIAL_ROUND','')
     dns=env.get('SOCIAL_DNS','system')
-    check(kind in REGISTRY and role in ('start','reply') and dns in ('system','doh')
-          and re.fullmatch('[a-f0-9]{32}',run_id),'渠道、角色、轮次或解析配置错误')
+    check(kind in REGISTRY and dns in ('system','doh')
+          and re.fullmatch('[a-f0-9]{32}',run_id),'渠道、成员、轮次或解析配置错误')
     url=env.get('LLM_API_URL','')
     match=re.fullmatch(r'https://((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})/(?:[\w-]+/)*chat/completions',url,re.ASCII)
     check(match and len(url)<=256 and not match[1].endswith(('.local','.internal','.localhost','.lan'))
@@ -25,11 +29,13 @@ def configuration(env):
     check(re.fullmatch(r'[\w./:-]{1,100}',model,re.ASCII),'模型无效')
     key=secret(env.get('LLM_API_KEY',''))
     adapter=REGISTRY[kind](env)
-    check(not any(v and v in str((url,model,adapter.public)) for v in (key,env.get('DISCORD_TOKEN'))),
+    check(not any(v and v in str((url,model,adapter.public,run_id,adapter.identity)) for v in (key,env.get('DISCORD_TOKEN'))),
           '凭据不能用于公开字段')
-    return dict(role=role,round=run_id,dns=dns,kind=kind,domain=match[1],adapter=adapter,offline=False,
-                model=dict(SOCIAL_ROLE=role,LLM_API_URL=url,LLM_MODEL=model,LLM_API_KEY=key),
-                channel=dict(SOCIAL_ROLE=role,SOCIAL_CHANNEL=kind))
+    group=adapter.group
+    routing=dict(SOCIAL_SIZE=str(group['size']),SOCIAL_SEAT=str(group['index']+1))
+    return dict(**group,round=run_id,dns=dns,kind=kind,domain=match[1],adapter=adapter,offline=False,
+                model=dict(**routing,LLM_API_URL=url,LLM_MODEL=model,LLM_API_KEY=key),
+                channel=dict(**routing,SOCIAL_CHANNEL=kind))
 
 
 def reserve(root,cfg):
@@ -56,22 +62,24 @@ def record(book,name,**meta):
 
 def exchange(host,cfg,path,image):
     book=reserve(host.ROOT,cfg)
-    prior=''
+    recent=deque(maxlen=WINDOW)
+    size=cfg['size']
+    total=size*LAPS
     parent=None
     seen=set()
     ids=set()
-    side='a' if cfg['role']=='start' else 'b'
+    side=str(cfg['index']+1)
     with host.avatar(path,side,image) as avatar, Brokers(host,path,image,cfg) as brokers:
         brokers.start()
         print('READY 已核验本侧身份和频道，等待本轮',flush=True)
-        for i in range(4):
+        for i in range(total):
             brokers.remaining(1)
-            if mine(cfg,i):
-                text=prompt(i,prior)
+            if speaker(size,i)==cfg['index']:
+                text=prompt(size,i)
                 host.send(avatar,{'text':text})
                 check(host.receive(avatar,35)==dict(kind='model',text=text,tools=0,isolated=True),'请求隔离失败')
                 record(book,'model-'+str(i),requested=True)
-                result=brokers.call('model',18,slot=i,text=text)
+                result=brokers.call('model',18,slot=i,text=text,history=history(size,i,recent))
                 reply=plain(result['text'])
                 host.send(avatar,dict(kind='answer',text=reply))
                 done=host.receive(avatar,35)
@@ -88,11 +96,11 @@ def exchange(host,cfg,path,image):
             parent=receipt['id']
             check(parent not in ids,'重复回执')
             ids.add(parent)
-            prior=plain(receipt['text'])
+            recent.append(plain(receipt['text']))
             record(book,'receipt-'+str(i),confirmed=True)
-        check(len(ids)==4 and len(seen)==2,'未完成')
-        record(book,'complete',confirmed=4,local=2)
-    print('四条确认，本侧两条，已断开',flush=True)
+        check(len(ids)==total and len(seen)==LAPS,'未完成')
+        record(book,'complete',confirmed=total,local=LAPS)
+    print(total,'条确认，本侧两条，已断开',flush=True)
 
 
 def run(host,identity,path,image,action):
@@ -104,7 +112,7 @@ def run(host,identity,path,image,action):
     check(action=='gateway' and os.getenv('SOCIAL_ALLOW')=='once' and sys.stdin.isatty()
           and sys.stdout.isatty(),'须在本人终端授权单轮')
     print('讨论复习方法，本侧最多两条，可能产生模型费用。请核对公开参数。')
-    print(cfg['kind'],cfg['role'],'身份和服务地址已隐藏，请对照本人的本轮配置')
+    print(cfg['kind'],'席位',cfg['index']+1,'共',cfg['size'],'人，最多',cfg['size']*LAPS,'条，','身份和服务地址已隐藏，请对照本人的本轮配置')
     check(input('确认独立授权，请键入本轮标记 '+marker(cfg)+'（含逗号）\n')==marker(cfg),'取消')
     def stop(*_):raise KeyboardInterrupt
     signal.signal(signal.SIGTERM,stop)

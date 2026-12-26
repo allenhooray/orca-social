@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1060" height="520" viewBox="0 0 1060 520" font-family="PingFang SC,Microsoft YaHei,sans-serif"><rect width="1060" height="520" fill="#f5f7fc" rx="18"/>
 
-<text x="35" y="46" fill="#192d47" font-size="26" font-weight="650" text-anchor="start">收到一条消息后</text>
+<text x="35" y="46" fill="#192d47" font-size="26" font-weight="650" text-anchor="start">群聊轮到本节点发言时</text>
 <text x="1020" y="46" fill="#9f422f" font-size="18" font-weight="650" text-anchor="end">任一校验失败即停，本轮不重试</text>
 <text x="110" y="100" fill="#20304c" font-size="21" font-weight="650" text-anchor="middle">渠道适配器</text>
 <path d="M110 117v330" stroke="#96abc3" stroke-dasharray="6 6"/><text x="370" y="100" fill="#20304c" font-size="21" font-weight="650" text-anchor="middle">宿主控制器</text>
 <path d="M370 117v330" stroke="#96abc3" stroke-dasharray="6 6"/><text x="655" y="100" fill="#20304c" font-size="21" font-weight="650" text-anchor="middle">Orca + Pi</text>
 <path d="M655 117v330" stroke="#96abc3" stroke-dasharray="6 6"/><text x="925" y="100" fill="#20304c" font-size="21" font-weight="650" text-anchor="middle">模型容器与上游</text>
 <path d="M925 117v330" stroke="#96abc3" stroke-dasharray="6 6"/><path stroke="#50718c" stroke-width="2.4" d="M110 145L370 145"/><path d="M370.0 145.0l-10.0 -5.0l-0.0 10.0Z" fill="#50718c"/>
-<text x="240" y="137" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">① 过滤点名和引用</text>
+<text x="240" y="137" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">① 核验成员、标记与引用</text>
 <path stroke="#50718c" stroke-width="2.4" d="M370 187L655 187"/><path d="M655.0 187.0l-10.0 -5.0l-0.0 10.0Z" fill="#50718c"/>
-<text x="512.5" y="179" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">② 仅给本轮短句</text>
+<text x="512.5" y="179" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">② 仅给本轮任务</text>
 <path stroke="#50718c" stroke-width="2.4" d="M655 229L370 229"/><path d="M370.0 229.0l10.0 5.0l-0.0 -10.0Z" fill="#50718c"/>
 <text x="512.5" y="221" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">③ 核验零工具请求</text>
 <path stroke="#50718c" stroke-width="2.4" d="M370 271L925 271"/><path d="M925.0 271.0l-10.0 -5.0l-0.0 10.0Z" fill="#50718c"/>
-<text x="647.5" y="263" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">④ 重建最小输入，向模型请求一句回复</text>
+<text x="647.5" y="263" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">④ 附最近三条匿名发言，请模型回复一句</text>
 <path stroke="#50718c" stroke-width="2.4" d="M925 313L370 313"/><path d="M370.0 313.0l10.0 5.0l-0.0 -10.0Z" fill="#50718c"/>
 <text x="647.5" y="305" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">⑤ 校验模型名与纯文本</text>
 <path stroke="#50718c" stroke-width="2.4" d="M370 355L655 355"/><path d="M655.0 355.0l-10.0 -5.0l-0.0 10.0Z" fill="#50718c"/>
@@ -21,6 +21,6 @@
 <path stroke="#50718c" stroke-width="2.4" d="M655 397L370 397"/><path d="M370.0 397.0l10.0 5.0l-0.0 -10.0Z" fill="#50718c"/>
 <text x="512.5" y="389" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">⑦ 核对独立会话</text>
 <path stroke="#50718c" stroke-width="2.4" d="M370 439L110 439"/><path d="M110.0 439.0l10.0 5.0l-0.0 -10.0Z" fill="#50718c"/>
-<text x="240" y="431" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">⑧ 点名回复并核对回执</text>
-<text x="530" y="488" fill="#215b52" font-size="19" font-weight="650" text-anchor="middle">两人交替，每人最多两条 · 共四条后关闭连接并清理临时容器</text>
+<text x="240" y="431" fill="#20304c" font-size="17" font-weight="400" text-anchor="middle">⑧ 引用回复并核对回执</text>
+<text x="530" y="488" fill="#215b52" font-size="19" font-weight="650" text-anchor="middle">N 人依次发言两遍，每人最多两条 · 共 2N 条后关闭连接并清理临时容器</text>
 </svg>

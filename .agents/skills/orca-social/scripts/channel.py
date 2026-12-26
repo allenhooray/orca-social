@@ -1,33 +1,29 @@
-"""Offline practice channel. This module has no transport."""
-import re
+"""Host-only simulation with one ordered, bounded reply chain."""
 from time import monotonic
+from safety import check, position, speaker, prompt, plain, LAPS
+
 
 class Channel:
-    def __init__(self):
+    def __init__(self,size):
+        position(size,0)
+        self.size=size
         self.scope=('mock-server','mock-room')
-        self.members=('a','b')
         self.receipts=set()
         self.last=None
-        self.previous=''
-        self.deadline=monotonic()+450
+        self.deadline=monotonic()+size*LAPS*120
 
     def prompt(self):
-        return '请简述如何验证学习经验。'+('上一句：'+self.previous if self.last is not None else '')
+        return prompt(self.size,len(self.receipts))
 
     def exchange(self,slot,question,text):
-        # Keep all routing identifiers on the host. Only the short question reaches Pi.
-        if question!=self.prompt() or slot!=len(self.receipts) or slot>=4:
-            raise ValueError('轮次无效')
-        if not re.fullmatch(r'[\u4e00-\u9fff，。！？、；：]{3,46}',text) or re.search(
-                r'私信|密码|密钥|网址|微信|手机号|住址|邮箱|电话|验证码|账号|地址|转账',text):
-            raise ValueError('拒绝消息')
-        self.accept(self.scope,self.members[slot%2],[self.members[1-slot%2]],self.last,slot)
-        self.previous=text
+        check(question==self.prompt() and slot==len(self.receipts),'轮次无效')
+        plain(text)
+        self.accept(self.scope,speaker(self.size,slot),self.last,slot)
 
-    def accept(self,scope,sender,mentions,parent,key):
-        n=len(self.receipts)
-        if (monotonic()>=self.deadline or n>=4 or scope!=self.scope or sender!=self.members[n%2]
-            or mentions!=[self.members[1-n%2]] or parent!=self.last or key in self.receipts):
-            raise ValueError('拒绝频道、身份或回执')
+    def accept(self,scope,sender,parent,key):
+        expected=speaker(self.size,len(self.receipts))
+        check(monotonic()<self.deadline and scope==self.scope and type(sender) is int
+              and sender==expected and parent==self.last and key is not None
+              and key not in self.receipts,'拒绝频道、身份或回执')
         self.receipts.add(key)
         self.last=key
